@@ -1,10 +1,10 @@
 diff --git a/modules/mod-multibot-bridge/src/MultiBotBridge.cpp b/modules/mod-multibot-bridge/src/MultiBotBridge.cpp
-index 19f1e59..2201252 100644
+index d22f352..b03baf0 100644
 --- a/modules/mod-multibot-bridge/src/MultiBotBridge.cpp
 +++ b/modules/mod-multibot-bridge/src/MultiBotBridge.cpp
-@@ -58,6 +58,11 @@
- #include <utility>
- #include <vector>
+@@ -96,6 +96,11 @@
+             return config.oldName;                   \
+     }(sPlayerbotAIConfig))
  
 +// mod-era-talents spec-tab bridge (same extern idiom as fork patch 0020). MUST be declared at
 +// GLOBAL scope: inside the anonymous namespace below it would get internal linkage and fail to
@@ -14,7 +14,7 @@ index 19f1e59..2201252 100644
  namespace
  {
  char const* const kAddonPrefix = "MBOT";
-@@ -902,6 +907,21 @@ std::array<uint32, 3> BuildTalentTabPoints(Player* bot)
+@@ -1383,6 +1388,21 @@ std::array<uint32, 3> BuildTalentTabPoints(Player* bot)
      if (!bot)
          return tabs;
  

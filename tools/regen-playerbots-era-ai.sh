@@ -11,21 +11,23 @@
 #
 # This patch = era-aware bot AI: routes the AI's hardcoded stock-spell-id checks (shaman totem
 # subsystem, druid Thick Hide bear discriminator + Omen of Clarity, paladin judgement
-# fallback + Blessing of Sanctuary / Improved-blessing checks, priest Vampiric Embrace
+# fallback + Blessing of Sanctuary / Improved-blessing checks (since mod-playerbots #2530 the
+# blessing registry/helper/planner: era clones map to their blessing category by name and an
+# era paladin casts its known clone rank), priest Vampiric Embrace
 # targeting, warrior Commanding Presence + Poleaxe Specialization) through mod-era-talents'
 # EraTalentBots_ResolveSpellId bridge.
 #
-# Inside THIS repo none of its 18 files is shared, so a standalone install (no --extra-baseline)
+# Inside THIS repo none of its 19 files is shared, so a standalone install (no --extra-baseline)
 # gets a pristine baseline everywhere and that is correct. In an install that also carries FOREIGN
-# mod-playerbots patches, src/Bot/PlayerbotAI.cpp is SHARED — the overlay's WG, perfmon, Sunwell and
-# AQ40 patches all edit it — and a pristine-baseline diff there would EMBED their hunks into this
+# mod-playerbots patches, src/Bot/PlayerbotAI.cpp is SHARED — the overlay's WG, Sunwell, AQ40 and
+# Naxx40 patches all edit it — and a pristine-baseline diff there would EMBED their hunks into this
 # patch (the regen-contamination trap). Hand those in, in the order the install applies them:
 #   tools/regen-playerbots-era-ai.sh <ac-root> \
 #     --extra-baseline <overlay-patches>/0003-playerbot-wintergrasp.patch \
 #     --extra-baseline <overlay-patches>/0004-playerbot-wintergrasp-siege.patch \
-#     --extra-baseline <overlay-patches>/0011-playerbot-perfmon-hotpath.patch \
 #     --extra-baseline <overlay-patches>/0014-playerbot-sunwell.patch \
-#     --extra-baseline <overlay-patches>/0016-playerbot-aq40-twins.patch
+#     --extra-baseline <overlay-patches>/0016-playerbot-aq40.patch \
+#     --extra-baseline <overlay-patches>/0022-playerbot-naxx40.patch
 # (<overlay-patches> = the overlay repo's patches/ directory.) Each is applied FILE-SCOPED to
 # PlayerbotAI.cpp only; one carrying no PlayerbotAI.cpp hunk is
 # skipped (verify a candidate with the file-scoped `diff --git` list, not a loose grep — the
@@ -76,8 +78,9 @@ restore() {
     src/Ai/Class/Druid/DruidTriggers.h \
     src/Ai/Class/Druid/Strategy/GenericDruidStrategy.cpp \
     src/Ai/Class/Druid/Strategy/FeralDruidStrategy.cpp \
-    src/Ai/Class/Paladin/Actions/PaladinActions.cpp \
-    src/Ai/Class/Paladin/Actions/PaladinGreaterBlessingAction.cpp \
+    src/Ai/Class/Paladin/PaladinBlessingRegistry.h \
+    src/Ai/Class/Paladin/PaladinBlessingHelper.h \
+    src/Ai/Class/Paladin/Actions/PaladinBlessingAction.cpp \
     src/Ai/Class/Paladin/Strategy/GenericPaladinStrategyActionNodeFactory.h \
     src/Ai/Class/Priest/PriestActions.h \
     src/Ai/Class/Priest/PriestTriggers.h \
@@ -102,8 +105,9 @@ tar -C "$PB" -cf - \
   src/Ai/Class/Druid/DruidTriggers.h \
   src/Ai/Class/Druid/Strategy/GenericDruidStrategy.cpp \
   src/Ai/Class/Druid/Strategy/FeralDruidStrategy.cpp \
-  src/Ai/Class/Paladin/Actions/PaladinActions.cpp \
-  src/Ai/Class/Paladin/Actions/PaladinGreaterBlessingAction.cpp \
+  src/Ai/Class/Paladin/PaladinBlessingRegistry.h \
+  src/Ai/Class/Paladin/PaladinBlessingHelper.h \
+  src/Ai/Class/Paladin/Actions/PaladinBlessingAction.cpp \
   src/Ai/Class/Paladin/Strategy/GenericPaladinStrategyActionNodeFactory.h \
   src/Ai/Class/Priest/PriestActions.h \
   src/Ai/Class/Priest/PriestTriggers.h \
@@ -124,8 +128,9 @@ git -C "$PB" checkout -- \
   src/Ai/Class/Druid/DruidTriggers.h \
   src/Ai/Class/Druid/Strategy/GenericDruidStrategy.cpp \
   src/Ai/Class/Druid/Strategy/FeralDruidStrategy.cpp \
-  src/Ai/Class/Paladin/Actions/PaladinActions.cpp \
-  src/Ai/Class/Paladin/Actions/PaladinGreaterBlessingAction.cpp \
+  src/Ai/Class/Paladin/PaladinBlessingRegistry.h \
+  src/Ai/Class/Paladin/PaladinBlessingHelper.h \
+  src/Ai/Class/Paladin/Actions/PaladinBlessingAction.cpp \
   src/Ai/Class/Paladin/Strategy/GenericPaladinStrategyActionNodeFactory.h \
   src/Ai/Class/Priest/PriestActions.h \
   src/Ai/Class/Priest/PriestTriggers.h \
@@ -171,8 +176,9 @@ git -C "$PB" add -- \
   src/Ai/Class/Druid/DruidTriggers.h \
   src/Ai/Class/Druid/Strategy/GenericDruidStrategy.cpp \
   src/Ai/Class/Druid/Strategy/FeralDruidStrategy.cpp \
-  src/Ai/Class/Paladin/Actions/PaladinActions.cpp \
-  src/Ai/Class/Paladin/Actions/PaladinGreaterBlessingAction.cpp \
+  src/Ai/Class/Paladin/PaladinBlessingRegistry.h \
+  src/Ai/Class/Paladin/PaladinBlessingHelper.h \
+  src/Ai/Class/Paladin/Actions/PaladinBlessingAction.cpp \
   src/Ai/Class/Paladin/Strategy/GenericPaladinStrategyActionNodeFactory.h \
   src/Ai/Class/Priest/PriestActions.h \
   src/Ai/Class/Priest/PriestTriggers.h \
@@ -196,8 +202,9 @@ git -C "$PB" diff \
   src/Ai/Class/Druid/DruidTriggers.h \
   src/Ai/Class/Druid/Strategy/GenericDruidStrategy.cpp \
   src/Ai/Class/Druid/Strategy/FeralDruidStrategy.cpp \
-  src/Ai/Class/Paladin/Actions/PaladinActions.cpp \
-  src/Ai/Class/Paladin/Actions/PaladinGreaterBlessingAction.cpp \
+  src/Ai/Class/Paladin/PaladinBlessingRegistry.h \
+  src/Ai/Class/Paladin/PaladinBlessingHelper.h \
+  src/Ai/Class/Paladin/Actions/PaladinBlessingAction.cpp \
   src/Ai/Class/Paladin/Strategy/GenericPaladinStrategyActionNodeFactory.h \
   src/Ai/Class/Priest/PriestActions.h \
   src/Ai/Class/Priest/PriestTriggers.h \
@@ -210,8 +217,8 @@ git -C "$PB" diff \
 
 # 6. Output gates.
 [[ -s "$TMP/out.patch" ]] || { echo "GATE FAIL: generated patch is empty" >&2; exit 1; }
-[[ "$(grep -c '^diff --git' "$TMP/out.patch")" -eq 18 ]] \
-  || { echo "GATE FAIL: expected exactly 18 files in the patch, got $(grep -c '^diff --git' "$TMP/out.patch")" >&2; exit 1; }
+[[ "$(grep -c '^diff --git' "$TMP/out.patch")" -eq 19 ]] \
+  || { echo "GATE FAIL: expected exactly 19 files in the patch, got $(grep -c '^diff --git' "$TMP/out.patch")" >&2; exit 1; }
 grep -q "EraTalentBots_ResolveSpellId" "$TMP/out.patch" \
   || { echo "GATE FAIL: patch missing the resolver bridge" >&2; exit 1; }
 if grep -q "perfMonEnabled" "$TMP/out.patch"; then

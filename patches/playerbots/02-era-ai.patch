@@ -1,5 +1,5 @@
 diff --git a/modules/mod-playerbots/src/Ai/Base/Actions/LfgActions.cpp b/modules/mod-playerbots/src/Ai/Base/Actions/LfgActions.cpp
-index a43b405..6af5849 100644
+index 0124dee..0985dbe 100644
 --- a/modules/mod-playerbots/src/Ai/Base/Actions/LfgActions.cpp
 +++ b/modules/mod-playerbots/src/Ai/Base/Actions/LfgActions.cpp
 @@ -14,6 +14,12 @@
@@ -14,8 +14,8 @@ index a43b405..6af5849 100644
 +
  using namespace lfg;
  
- bool LfgJoinAction::Execute(Event /*event*/) { return JoinLFG(); }
-@@ -36,7 +42,7 @@ uint32 LfgJoinAction::GetRoles()
+ namespace
+@@ -59,7 +65,7 @@ uint32 LfgJoinAction::GetRoles()
          case CLASS_DRUID:
              if (spec == 2)
                  return PLAYER_ROLE_HEALER;
@@ -25,7 +25,7 @@ index a43b405..6af5849 100644
              else
                  return PLAYER_ROLE_DAMAGE;
 diff --git a/modules/mod-playerbots/src/Ai/Base/Actions/WorldBuffAction.cpp b/modules/mod-playerbots/src/Ai/Base/Actions/WorldBuffAction.cpp
-index 0c9a679..8911398 100644
+index e15f70e..86178be 100644
 --- a/modules/mod-playerbots/src/Ai/Base/Actions/WorldBuffAction.cpp
 +++ b/modules/mod-playerbots/src/Ai/Base/Actions/WorldBuffAction.cpp
 @@ -5,6 +5,11 @@
@@ -51,7 +51,7 @@ index 0c9a679..8911398 100644
          {
              // If not bear, then treat it as "cat" spec = 3
 diff --git a/modules/mod-playerbots/src/Ai/Base/Value/SpellIdValue.cpp b/modules/mod-playerbots/src/Ai/Base/Value/SpellIdValue.cpp
-index 2e2628d..36b1509 100644
+index e632688..b5308a4 100644
 --- a/modules/mod-playerbots/src/Ai/Base/Value/SpellIdValue.cpp
 +++ b/modules/mod-playerbots/src/Ai/Base/Value/SpellIdValue.cpp
 @@ -42,6 +42,14 @@ uint32 SpellIdValue::Calculate()
@@ -70,12 +70,12 @@ index 2e2628d..36b1509 100644
          if (!spellInfo || spellInfo->IsPassive())
              continue;
 diff --git a/modules/mod-playerbots/src/Ai/Class/Druid/DruidTriggers.h b/modules/mod-playerbots/src/Ai/Class/Druid/DruidTriggers.h
-index be28d6a..abfee09 100644
+index 833e38b..7097a41 100644
 --- a/modules/mod-playerbots/src/Ai/Class/Druid/DruidTriggers.h
 +++ b/modules/mod-playerbots/src/Ai/Class/Druid/DruidTriggers.h
-@@ -19,6 +19,10 @@
- 
- constexpr uint32 AURA_OMEN_OF_CLARITY = 16864;
+@@ -20,6 +20,10 @@
+ inline constexpr uint32 AURA_OMEN_OF_CLARITY = 16864;
+ inline constexpr uint32 SPELL_TREE_OF_LIFE = 33891;
  
 +// mod-era-talents (patch 0021): the Vanilla-era Omen of Clarity is a same-name ACTIVATED
 +// buff clone — resolve to whichever id this druid actually knows (stock passive or clone).
@@ -84,7 +84,7 @@ index be28d6a..abfee09 100644
  class PlayerbotAI;
  
  class MarkOfTheWildOnPartyTrigger : public BuffOnPartyTrigger
-@@ -139,7 +143,7 @@ public:
+@@ -141,7 +145,7 @@ public:
              return false;
  
          // Cat with Omen of Clarity: spam to fish for Clearcasting procs
@@ -120,7 +120,7 @@ index acb7d1e..33f8e76 100644
              "enemy out of melee", { NextAction("feral charge - cat", 29.0f) }));
      else
 diff --git a/modules/mod-playerbots/src/Ai/Class/Druid/Strategy/GenericDruidStrategy.cpp b/modules/mod-playerbots/src/Ai/Class/Druid/Strategy/GenericDruidStrategy.cpp
-index 491ac9f..50f6c97 100644
+index f973060..9dec5de 100644
 --- a/modules/mod-playerbots/src/Ai/Class/Druid/Strategy/GenericDruidStrategy.cpp
 +++ b/modules/mod-playerbots/src/Ai/Class/Druid/Strategy/GenericDruidStrategy.cpp
 @@ -9,6 +9,12 @@
@@ -163,117 +163,145 @@ index 491ac9f..50f6c97 100644
      {
          triggers.push_back(new TriggerNode("clearcasting and medium aoe", { NextAction("swipe (cat)", 25.5f) }));
          triggers.push_back(new TriggerNode("medium aoe", { NextAction("swipe (cat)", 25.0f) }));
-diff --git a/modules/mod-playerbots/src/Ai/Class/Paladin/Actions/PaladinActions.cpp b/modules/mod-playerbots/src/Ai/Class/Paladin/Actions/PaladinActions.cpp
-index 8bf1b45..e67c59b 100644
---- a/modules/mod-playerbots/src/Ai/Class/Paladin/Actions/PaladinActions.cpp
-+++ b/modules/mod-playerbots/src/Ai/Class/Paladin/Actions/PaladinActions.cpp
-@@ -13,6 +13,11 @@
- #include "Playerbots.h"
- #include "SharedDefines.h"
+diff --git a/modules/mod-playerbots/src/Ai/Class/Paladin/Actions/PaladinBlessingAction.cpp b/modules/mod-playerbots/src/Ai/Class/Paladin/Actions/PaladinBlessingAction.cpp
+index b1bd73d..30fc15d 100644
+--- a/modules/mod-playerbots/src/Ai/Class/Paladin/Actions/PaladinBlessingAction.cpp
++++ b/modules/mod-playerbots/src/Ai/Class/Paladin/Actions/PaladinBlessingAction.cpp
+@@ -128,7 +128,8 @@ void PaladinBlessingPlanner::ProcessMember(
+         flags.guid           = member->GetGUID();
+         flags.isHuman        = (memberAI == nullptr);
+         flags.hasKings       = member->HasSpell(SPELL_BLESSING_OF_KINGS);
+-        flags.hasSanctuary   = member->HasSpell(SPELL_BLESSING_OF_SANCTUARY);
++        // mod-era-talents (patch 0021): an era paladin knows the Sanctuary clone, not stock 20911.
++        flags.hasSanctuary   = EraTalentBots_ResolveSpellId(member, SPELL_BLESSING_OF_SANCTUARY) != 0;
+         flags.mightStrength  = ai::blessing::HighestKnownBlessingStrength(member, BASE_MIGHT);
+         flags.wisdomStrength = ai::blessing::HighestKnownBlessingStrength(member, BASE_WISDOM);
+         constraints.paladins.push_back(flags);
+diff --git a/modules/mod-playerbots/src/Ai/Class/Paladin/PaladinBlessingHelper.h b/modules/mod-playerbots/src/Ai/Class/Paladin/PaladinBlessingHelper.h
+index 1c1fbbf..e0be3ff 100644
+--- a/modules/mod-playerbots/src/Ai/Class/Paladin/PaladinBlessingHelper.h
++++ b/modules/mod-playerbots/src/Ai/Class/Paladin/PaladinBlessingHelper.h
+@@ -92,13 +92,15 @@ namespace ai::blessing
+         switch (category)
+         {
+             case BASE_MIGHT:
+-                if (caster->HasAura(SPELL_IMPROVED_MIGHT_R2))
++                if (caster->HasAura(SPELL_IMPROVED_MIGHT_R2) ||
++                    caster->HasAura(EraTalentBots_ResolveSpellId(caster, SPELL_IMPROVED_MIGHT_R2)))
+                     return amount * 125 / 100;
+                 if (caster->HasAura(SPELL_IMPROVED_MIGHT_R1))
+                     return amount * 112 / 100;
+                 break;
+             case BASE_WISDOM:
+-                if (caster->HasAura(SPELL_IMPROVED_WISDOM_R2))
++                if (caster->HasAura(SPELL_IMPROVED_WISDOM_R2) ||
++                    caster->HasAura(EraTalentBots_ResolveSpellId(caster, SPELL_IMPROVED_WISDOM_R2)))
+                     return amount * 120 / 100;
+                 if (caster->HasAura(SPELL_IMPROVED_WISDOM_R1))
+                     return amount * 110 / 100;
+diff --git a/modules/mod-playerbots/src/Ai/Class/Paladin/PaladinBlessingRegistry.h b/modules/mod-playerbots/src/Ai/Class/Paladin/PaladinBlessingRegistry.h
+index e8a902c..6449725 100644
+--- a/modules/mod-playerbots/src/Ai/Class/Paladin/PaladinBlessingRegistry.h
++++ b/modules/mod-playerbots/src/Ai/Class/Paladin/PaladinBlessingRegistry.h
+@@ -11,10 +11,15 @@
+ #include "SpellMgr.h"
+ #include <array>
+ #include <cstddef>
++#include <cstring>
+ #include <optional>
+ #include <unordered_map>
+ #include <vector>
  
 +// mod-era-talents (patch 0021): era-transparent spell lookup — returns the id this character
 +// KNOWS for a stock spell (the stock id itself, or its same-name Vanilla-era clone), else 0.
 +extern uint32 EraTalentBots_ResolveSpellId(Player* bot, uint32 stockSpellId);
-+static inline uint32 EraKnown(Player* bot, uint32 spellId) { return EraTalentBots_ResolveSpellId(bot, spellId); }
 +
- static bool IsBlessingTargetCandidate(Player* bot, Player* player)
- {
-     if (!player || !player->IsAlive() || player->GetMapId() != bot->GetMapId())
-@@ -197,7 +202,7 @@ inline std::string const GetActualBlessingOfWisdom(Unit* target)
- 
- inline std::string const GetActualBlessingOfSanctuary(Unit* target, Player* bot)
- {
--    if (!bot->HasSpell(ai::paladin::SPELL_BLESSING_OF_SANCTUARY))
-+    if (!EraKnown(bot, ai::paladin::SPELL_BLESSING_OF_SANCTUARY))
-         return "";
- 
-     Player* targetPlayer = target->ToPlayer();
-@@ -342,7 +347,7 @@ bool CastBlessingOfSanctuaryOnPartyAction::Execute(Event /*event*/)
-     if (IsGreaterBlessingMode(bot))
-         return false;
- 
--    if (!bot->HasSpell(ai::paladin::SPELL_BLESSING_OF_SANCTUARY))
-+    if (!EraKnown(bot, ai::paladin::SPELL_BLESSING_OF_SANCTUARY))
-         return false;
- 
-     Unit* target = GetTarget();
-@@ -428,7 +433,7 @@ Unit* CastBlessingOfSanctuaryOnPartyAction::GetTarget()
-     if (IsGreaterBlessingMode(bot))
-         return nullptr;
- 
--    if (!bot->HasSpell(ai::paladin::SPELL_BLESSING_OF_SANCTUARY))
-+    if (!EraKnown(bot, ai::paladin::SPELL_BLESSING_OF_SANCTUARY))
-         return nullptr;
- 
-     return FindBlessingTarget(bot, botAI, [&](Player* player)
-@@ -518,7 +523,8 @@ bool CastBlessingOfKingsOnPartyAction::Execute(Event /*event*/)
-         const bool isTank = IsTankRole(targetPlayer);
-         const bool hasSanctFromMe =
-             target->HasAura(ai::paladin::SPELL_BLESSING_OF_SANCTUARY, bot->GetGUID()) ||
--            target->HasAura(ai::paladin::SPELL_GREATER_BLESSING_OF_SANCTUARY, bot->GetGUID());
-+            target->HasAura(ai::paladin::SPELL_GREATER_BLESSING_OF_SANCTUARY, bot->GetGUID()) ||
-+            target->HasAura(EraKnown(bot, ai::paladin::SPELL_BLESSING_OF_SANCTUARY), bot->GetGUID());
-         const bool hasSanctAny =
-             botAI->HasAura("blessing of sanctuary", target) ||
-             botAI->HasAura("greater blessing of sanctuary", target);
-diff --git a/modules/mod-playerbots/src/Ai/Class/Paladin/Actions/PaladinGreaterBlessingAction.cpp b/modules/mod-playerbots/src/Ai/Class/Paladin/Actions/PaladinGreaterBlessingAction.cpp
-index 8c48658..76586ca 100644
---- a/modules/mod-playerbots/src/Ai/Class/Paladin/Actions/PaladinGreaterBlessingAction.cpp
-+++ b/modules/mod-playerbots/src/Ai/Class/Paladin/Actions/PaladinGreaterBlessingAction.cpp
-@@ -12,6 +12,11 @@
- #include "PaladinHelper.h"
- #include "Playerbots.h"
- #include "SharedDefines.h"
-+
-+// mod-era-talents (patch 0021): era-transparent spell lookup — returns the id this character
-+// KNOWS for a stock spell (the stock id itself, or its same-name Vanilla-era clone), else 0.
-+extern uint32 EraTalentBots_ResolveSpellId(Player* bot, uint32 stockSpellId);
-+static inline uint32 EraKnown(Player* bot, uint32 spellId) { return EraTalentBots_ResolveSpellId(bot, spellId); }
- #include "SpellAuraEffects.h"
- #include "Value.h"
- #include <algorithm>
-@@ -72,16 +77,18 @@ namespace
- 
-         uint8 capabilities = PALADIN_BLESSING_CAPABILITY_NONE;
-         if (player->HasAura(SPELL_IMPROVED_MIGHT_R1) ||
--            player->HasAura(SPELL_IMPROVED_MIGHT_R2))
-+            player->HasAura(SPELL_IMPROVED_MIGHT_R2) ||
-+            player->HasAura(EraKnown(player, SPELL_IMPROVED_MIGHT_R1)))
-         {
-             capabilities |= PALADIN_BLESSING_CAPABILITY_IMPROVED_MIGHT;
-         }
-         if (player->HasAura(SPELL_IMPROVED_WISDOM_R1) ||
--            player->HasAura(SPELL_IMPROVED_WISDOM_R2))
-+            player->HasAura(SPELL_IMPROVED_WISDOM_R2) ||
-+            player->HasAura(EraKnown(player, SPELL_IMPROVED_WISDOM_R1)))
-         {
-             capabilities |= PALADIN_BLESSING_CAPABILITY_IMPROVED_WISDOM;
-         }
--        if (player->HasSpell(ai::paladin::SPELL_BLESSING_OF_SANCTUARY))
-+        if (EraKnown(player, ai::paladin::SPELL_BLESSING_OF_SANCTUARY))
-             capabilities |= PALADIN_BLESSING_CAPABILITY_SANCTUARY;
- 
-         return capabilities;
-@@ -935,13 +942,15 @@ static int32 GetBlessingCastStrength(Player* caster, BlessingType type, uint32 s
-     switch (category)
+ // Blessing spell-id registry: every rank of every blessing keyed by id, plus per-(category,
+ // variant) ascending rank chains, built once.  Lets callers map an aura's spell id to its
+ // blessing category / variant, and resolve a bot's highest known rank id straight from the
+@@ -37,6 +42,9 @@ namespace ai::blessing
+     struct BlessingRegistry
      {
-         case BASE_MIGHT:
--            if (caster->HasAura(SPELL_IMPROVED_MIGHT_R2))
-+            if (caster->HasAura(SPELL_IMPROVED_MIGHT_R2) ||
-+                caster->HasAura(EraKnown(caster, SPELL_IMPROVED_MIGHT_R2)))
-                 return amount * 125 / 100;
-             if (caster->HasAura(SPELL_IMPROVED_MIGHT_R1))
-                 return amount * 112 / 100;
-             break;
-         case BASE_WISDOM:
--            if (caster->HasAura(SPELL_IMPROVED_WISDOM_R2))
-+            if (caster->HasAura(SPELL_IMPROVED_WISDOM_R2) ||
-+                caster->HasAura(EraKnown(caster, SPELL_IMPROVED_WISDOM_R2)))
-                 return amount * 120 / 100;
-             if (caster->HasAura(SPELL_IMPROVED_WISDOM_R1))
-                 return amount * 110 / 100;
+         std::unordered_map<uint32, BlessingSpellInfo> byId;
++        // mod-era-talents (patch 0021): the stock first-rank name of each chain, so an era clone
++        // (same name, era-band id) maps to its category — see EraBlessingSpellInfo.
++        std::array<char const*, BLESSING_CHAIN_SLOTS> names{};
+         // slots 0/1 (BASE_NONE) are intentionally unused
+         std::array<std::vector<uint32>, BLESSING_CHAIN_SLOTS> chains;
+     };
+@@ -48,6 +56,8 @@ namespace ai::blessing
+             BlessingRegistry registry;
+             auto addChain = [&](uint32 firstRankId, BaseBlessingCategory cat, bool greater)
+             {
++                if (SpellInfo const* first = firstRankId ? sSpellMgr->GetSpellInfo(firstRankId) : nullptr)
++                    registry.names[BlessingChainIndex(cat, greater)] = first->SpellName[0];
+                 for (SpellInfo const* info = firstRankId ? sSpellMgr->GetSpellInfo(firstRankId) : nullptr;
+                      info; info = info->GetNextRankSpell())
+                 {
+@@ -68,12 +78,32 @@ namespace ai::blessing
+         return reg;
+     }
+ 
++    // mod-era-talents (patch 0021): an era clone of a blessing (era band id, stock name — e.g. the
++    // Vanilla/TBC Blessing of Sanctuary talent clone) is not in byId. Map it by name so its aura counts
++    // as coverage and is not re-cast every tick.
++    inline std::optional<BlessingSpellInfo> EraBlessingSpellInfo(uint32 spellId)
++    {
++        if (spellId < 920000 || spellId >= 950000)
++            return std::nullopt;
++        SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
++        if (!info || !info->SpellName[0])
++            return std::nullopt;
++        auto const& names = Blessings().names;
++        for (std::size_t i = 2; i < BLESSING_CHAIN_SLOTS; ++i)
++            if (names[i] && !std::strcmp(names[i], info->SpellName[0]))
++                return BlessingSpellInfo{ static_cast<BaseBlessingCategory>(i / 2), (i % 2) != 0 };
++        return std::nullopt;
++    }
++
+     // Category of any blessing spell rank, or BASE_NONE for an unrecognised spell.
+     inline BaseBlessingCategory CategoryOfSpell(uint32 spellId)
+     {
+         auto const& byId = Blessings().byId;
+         auto it = byId.find(spellId);
+-        return it == byId.end() ? BASE_NONE : it->second.category;
++        if (it != byId.end())
++            return it->second.category;
++        std::optional<BlessingSpellInfo> const era = EraBlessingSpellInfo(spellId);
++        return era ? era->category : BASE_NONE;
+     }
+ 
+     // True if the spell id is a GREATER (class-wide) blessing variant.
+@@ -81,7 +111,10 @@ namespace ai::blessing
+     {
+         auto const& byId = Blessings().byId;
+         auto it = byId.find(spellId);
+-        return it != byId.end() && it->second.isGreater;
++        if (it != byId.end())
++            return it->second.isGreater;
++        std::optional<BlessingSpellInfo> const era = EraBlessingSpellInfo(spellId);
++        return era && era->isGreater;
+     }
+ 
+     // The bot's HIGHEST known rank id of (category, greater?), or nullopt if it knows none.
+@@ -92,9 +125,14 @@ namespace ai::blessing
+         if (!bot || category == BASE_NONE)
+             return std::nullopt;
+         std::optional<uint32> best;
+-        for (uint32 id : Blessings().chains[BlessingChainIndex(category, greater)])  // ascending
++        std::vector<uint32> const& chain = Blessings().chains[BlessingChainIndex(category, greater)];
++        for (uint32 id : chain)  // ascending
+             if (bot->HasSpell(id))
+                 best = id;
++        // mod-era-talents (patch 0021): an era-managed paladin knows the era clone, not a stock rank.
++        if (!best && !chain.empty())
++            if (uint32 const era = EraTalentBots_ResolveSpellId(bot, chain.front()))
++                best = era;
+         return best;
+     }
+ }
 diff --git a/modules/mod-playerbots/src/Ai/Class/Paladin/Strategy/GenericPaladinStrategyActionNodeFactory.h b/modules/mod-playerbots/src/Ai/Class/Paladin/Strategy/GenericPaladinStrategyActionNodeFactory.h
-index 7096a14..cabdecd 100644
+index 1a66f38..2f782b9 100644
 --- a/modules/mod-playerbots/src/Ai/Class/Paladin/Strategy/GenericPaladinStrategyActionNodeFactory.h
 +++ b/modules/mod-playerbots/src/Ai/Class/Paladin/Strategy/GenericPaladinStrategyActionNodeFactory.h
 @@ -28,6 +28,7 @@ public:
@@ -291,21 +319,21 @@ index 7096a14..cabdecd 100644
 +    // mod-era-talents (patch 0021): a Vanilla-era paladin has neither "judgement of wisdom"
 +    // nor "judgement of light" — only the single era "Judgement" (which consumes the active
 +    // seal). Terminate the alt chain there so era paladins still judge.
-+    static ActionNode* judgement_of_light(PlayerbotAI* /* ai */)
++    static ActionNode* judgement_of_light(PlayerbotAI* /* botAI */)
 +    {
 +        return new ActionNode("judgement of light",
 +                              /*P*/ {},
 +                              /*A*/ { NextAction("judgement") },
 +                              /*C*/ {});
 +    }
-     static ActionNode* divine_shield(PlayerbotAI* /* ai */)
+     static ActionNode* divine_shield(PlayerbotAI* /* botAI */)
      {
          return new ActionNode("divine shield",
 diff --git a/modules/mod-playerbots/src/Ai/Class/Priest/PriestActions.h b/modules/mod-playerbots/src/Ai/Class/Priest/PriestActions.h
-index 6710914..8326c34 100644
+index 9a20a83..ec03f37 100644
 --- a/modules/mod-playerbots/src/Ai/Class/Priest/PriestActions.h
 +++ b/modules/mod-playerbots/src/Ai/Class/Priest/PriestActions.h
-@@ -140,7 +140,19 @@ public:
+@@ -145,7 +145,19 @@ public:
  
  // shadow talents
  SPELL_ACTION(CastMindFlayAction, "mind flay");
@@ -327,7 +355,7 @@ index 6710914..8326c34 100644
  SPELL_ACTION(CastSilenceAction, "silence");
  ENEMY_HEALER_ACTION(CastSilenceOnEnemyHealerAction, "silence");
 diff --git a/modules/mod-playerbots/src/Ai/Class/Priest/PriestTriggers.h b/modules/mod-playerbots/src/Ai/Class/Priest/PriestTriggers.h
-index 13d35e4..cc781f5 100644
+index ced8228..07129a6 100644
 --- a/modules/mod-playerbots/src/Ai/Class/Priest/PriestTriggers.h
 +++ b/modules/mod-playerbots/src/Ai/Class/Priest/PriestTriggers.h
 @@ -19,7 +19,19 @@ DEBUFF_CHECKISOWNER_TRIGGER(ShadowWordPainTrigger, "shadow word: pain");
@@ -374,12 +402,12 @@ index 57d0550..66ce1ef 100644
          new TriggerNode(
              "low mana",
 diff --git a/modules/mod-playerbots/src/Ai/Class/Shaman/ShamanActions.cpp b/modules/mod-playerbots/src/Ai/Class/Shaman/ShamanActions.cpp
-index 6469c11..16625f5 100644
+index 395084a..d632477 100644
 --- a/modules/mod-playerbots/src/Ai/Class/Shaman/ShamanActions.cpp
 +++ b/modules/mod-playerbots/src/Ai/Class/Shaman/ShamanActions.cpp
-@@ -10,6 +10,10 @@
- #include "Playerbots.h"
+@@ -15,6 +15,10 @@
  #include "TotemsShamanStrategy.h"
+ #include <list>
  
 +// mod-era-talents (patch 0021): era-transparent spell lookup — see ShamanTriggers.cpp.
 +extern uint32 EraTalentBots_ResolveSpellId(Player* bot, uint32 stockSpellId);
@@ -388,7 +416,7 @@ index 6469c11..16625f5 100644
  bool CastTotemAction::isUseful()
  {
      return CastBuffSpellAction::isUseful()
-@@ -98,9 +102,9 @@ bool SetTotemAction::Execute(Event /*event*/)
+@@ -129,9 +133,9 @@ bool SetTotemAction::Execute(Event /*event*/)
      uint32 totemSpell = 0;
      for (size_t i = 0; i < totemSpellIdsCount; ++i)
      {
@@ -647,7 +675,7 @@ index 8066d57..6ce8cc8 100644
      triggers.push_back(new TriggerNode("no air totem", { NextAction("windfury totem", 55.0f) }));
  }
 diff --git a/modules/mod-playerbots/src/Ai/Class/Warrior/WarriorTriggers.cpp b/modules/mod-playerbots/src/Ai/Class/Warrior/WarriorTriggers.cpp
-index 976a66c..2f0724c 100644
+index 052500b..7c84eea 100644
 --- a/modules/mod-playerbots/src/Ai/Class/Warrior/WarriorTriggers.cpp
 +++ b/modules/mod-playerbots/src/Ai/Class/Warrior/WarriorTriggers.cpp
 @@ -7,6 +7,11 @@
@@ -662,7 +690,7 @@ index 976a66c..2f0724c 100644
  namespace
  {
  constexpr uint32 SPELL_VIGILANCE = 50720;
-@@ -129,7 +134,9 @@ bool BattleShoutTrigger::IsActive()
+@@ -103,7 +108,9 @@ bool BattleShoutTrigger::IsActive()
      float cpBonus = 0.0f;
      for (int rank = 4; rank >= 0; --rank)
      {
@@ -674,10 +702,10 @@ index 976a66c..2f0724c 100644
              cpBonus = commandingPresenceBonus[rank];
              break;
 diff --git a/modules/mod-playerbots/src/Bot/PlayerbotAI.cpp b/modules/mod-playerbots/src/Bot/PlayerbotAI.cpp
-index dfe7813..4b9947a 100644
+index e67b119..d03cdd7 100644
 --- a/modules/mod-playerbots/src/Bot/PlayerbotAI.cpp
 +++ b/modules/mod-playerbots/src/Bot/PlayerbotAI.cpp
-@@ -2327,10 +2327,16 @@ bool PlayerbotAI::IsTank(Player* player, bool bySpec)
+@@ -2451,10 +2451,16 @@ bool PlayerbotAI::IsTank(Player* player, bool bySpec)
              }
              break;
          case CLASS_DRUID:
@@ -698,10 +726,10 @@ index dfe7813..4b9947a 100644
              break;
      }
 diff --git a/modules/mod-playerbots/src/Mgr/Item/StatsWeightCalculator.cpp b/modules/mod-playerbots/src/Mgr/Item/StatsWeightCalculator.cpp
-index 5d81e47..704e7db 100644
+index abc8d0f..926964c 100644
 --- a/modules/mod-playerbots/src/Mgr/Item/StatsWeightCalculator.cpp
 +++ b/modules/mod-playerbots/src/Mgr/Item/StatsWeightCalculator.cpp
-@@ -20,6 +20,11 @@
+@@ -21,6 +21,11 @@
  #include "Unit.h"
  #include <memory>
  
@@ -713,7 +741,7 @@ index 5d81e47..704e7db 100644
  namespace
  {
  constexpr uint32 SPELL_MOLTEN_ARMOR_RANKS[] = { 30482, 43045, 43046 };
-@@ -702,12 +707,19 @@ void StatsWeightCalculator::CalculateItemTypePenalty(ItemTemplate const* proto)
+@@ -797,12 +802,19 @@ void StatsWeightCalculator::CalculateItemTypePenalty(ItemTemplate const* proto)
              weight_ *= 1.5;
          }
  
