@@ -11,8 +11,8 @@
 # Idempotent: an already-applied patch is skipped; one that no longer applies aborts loudly
 # (upstream moved the code — regenerate it with the matching tools/regen-*.sh). Re-run after any
 # `git reset`/`git pull` of the core or those modules, and BEFORE building.
-# Patches were cut against azerothcore-wotlk 413bea61 (mod-playerbots fork), mod-playerbots b949b50,
-# mod-individual-progression 977e200, mod-multibot-bridge 759c100.
+# Patches verified against azerothcore-wotlk 020e207d (mod-playerbots fork), mod-playerbots 43b4ac6,
+# mod-individual-progression 0ee7ac7, mod-multibot-bridge e5d7048.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 AC="${1:?usage: $0 <azerothcore-root>}"

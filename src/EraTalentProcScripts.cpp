@@ -14,6 +14,7 @@
 #include "SpellScriptLoader.h"
 #include "SpellAuraEffects.h"
 #include "SpellMgr.h"
+#include "SpellHistory.h"
 #include "SpellInfo.h"
 #include "Player.h"
 #include "Pet.h"
@@ -1253,36 +1254,24 @@ class era_hun_readiness_tbc : public SpellScript
         if (!caster)
             return;
 
-        SpellCooldowns& cooldowns = caster->GetSpellCooldownMap();
-
-        std::set<std::pair<uint32, bool>> spellsToRemove;
-        std::set<uint32> categoriesToRemove;
-
-        for (auto const& itr : cooldowns)
+        // Mirrors the core's spell_hun_readiness (SpellHistory port, core 4a0701f4): a reset cooldown entry
+        // also clears its category cooldown, so no separate category pass.
+        uint32 reset = 0;
+        caster->GetSpellHistory()->ResetCooldowns([&reset](SpellHistory::CooldownStorageType::iterator itr) -> bool
         {
-            SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(itr.first);
-            if (!spellInfo || spellInfo->SpellFamilyName != SPELLFAMILY_HUNTER)
-                continue;
-            if (spellInfo->Id == ERA_READINESS_TBC
-                || spellInfo->Id == STOCK_READINESS || spellInfo->Id == STOCK_BESTIAL_WRATH
-                || spellInfo->Id == DRAENEI_GIFT_OF_THE_NAARU)
-                continue;
-
-            if (spellInfo->RecoveryTime > 0)
-                spellsToRemove.insert(std::make_pair(spellInfo->Id, itr.second.needSendToClient));
-            if (spellInfo->CategoryRecoveryTime > 0)
-                categoriesToRemove.insert(spellInfo->GetCategory());
-        }
-
-        // We cannot remove cooldowns while iterating the map.
-        for (auto const& pair : spellsToRemove)
-            caster->RemoveSpellCooldown(pair.first, pair.second);
-        for (uint32 category : categoriesToRemove)
-            caster->RemoveCategoryCooldown(category);
+            SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(itr->first);
+            bool const match = spellInfo
+                && spellInfo->SpellFamilyName == SPELLFAMILY_HUNTER
+                && spellInfo->Id != ERA_READINESS_TBC
+                && spellInfo->Id != STOCK_READINESS && spellInfo->Id != STOCK_BESTIAL_WRATH
+                && spellInfo->Id != DRAENEI_GIFT_OF_THE_NAARU
+                && (spellInfo->RecoveryTime > 0 || spellInfo->CategoryRecoveryTime > 0);
+            reset += match ? 1 : 0;
+            return match;
+        }, true);
 
         if (sEraTalentsConfig->Debug())
-            LOG_INFO("module", "[era_hun_readiness_tbc] {} reset {} hunter cooldown(s), {} categor(ies)",
-                     caster->GetName(), uint32(spellsToRemove.size()), uint32(categoriesToRemove.size()));
+            LOG_INFO("module", "[era_hun_readiness_tbc] {} reset {} hunter cooldown(s)", caster->GetName(), reset);
     }
 
     void Register() override
@@ -1414,11 +1403,7 @@ class era_rog_preparation : public SpellScript
             if ((spellInfo->SpellFamilyFlags[1] & ROGUE_COLDB_SHADOWSTEP) ||
                 (spellInfo->SpellFamilyFlags[0] & (ROGUE_VAN_EVAS_SPRINT | ROGUE_BLIND)))
             {
-                SpellCooldowns::iterator citr = caster->GetSpellCooldownMap().find(spellInfo->Id);
-                if (citr != caster->GetSpellCooldownMap().end() && citr->second.needSendToClient)
-                    caster->RemoveSpellCooldown(spellInfo->Id, true);
-                else
-                    caster->RemoveSpellCooldown(spellInfo->Id, false);
+                caster->GetSpellHistory()->ResetCooldown(spellInfo->Id, true);
                 ++cleared;
             }
         }
@@ -1501,11 +1486,7 @@ class era_rog_preparation_tbc : public SpellScript
             if ((spellInfo->SpellFamilyFlags[1] & ROGUE_COLDB_SHADOWSTEP_PREMED) ||
                 (spellInfo->SpellFamilyFlags[0] & ROGUE_VAN_EVAS_SPRINT))
             {
-                SpellCooldowns::iterator citr = caster->GetSpellCooldownMap().find(spellInfo->Id);
-                if (citr != caster->GetSpellCooldownMap().end() && citr->second.needSendToClient)
-                    caster->RemoveSpellCooldown(spellInfo->Id, true);
-                else
-                    caster->RemoveSpellCooldown(spellInfo->Id, false);
+                caster->GetSpellHistory()->ResetCooldown(spellInfo->Id, true);
                 ++cleared;
             }
         }
@@ -3329,14 +3310,14 @@ class era_dru_leader_of_the_pack : public AuraScript
             return;
 
         // 6 second internal cooldown (same as core)
-        if (target->IsPlayer() && target->ToPlayer()->HasSpellCooldown(SPELL_LOTP_HEAL))
+        if (target->IsPlayer() && target->ToPlayer()->GetSpellHistory()->HasCooldown(SPELL_LOTP_HEAL))
             return;
 
         int32 bp = target->CountPctFromMaxHealth(healAmount);
         target->CastCustomSpell(SPELL_LOTP_HEAL, SPELLVALUE_BASE_POINT0, bp, target, true, nullptr, aurEff);
 
         if (target->IsPlayer())
-            target->ToPlayer()->AddSpellCooldown(SPELL_LOTP_HEAL, 0, 6 * IN_MILLISECONDS);
+            target->ToPlayer()->GetSpellHistory()->AddCooldown(SPELL_LOTP_HEAL, 0, Seconds(6));
         // NO 68285 mana return: TBC Improved LotP heals only.
     }
 
@@ -3398,11 +3379,7 @@ class era_mag_cold_snap : public SpellScript
             if (spellInfo->GetRecoveryTime() == 0)
                 continue;
 
-            SpellCooldowns::iterator citr = caster->GetSpellCooldownMap().find(spellInfo->Id);
-            if (citr != caster->GetSpellCooldownMap().end() && citr->second.needSendToClient)
-                caster->RemoveSpellCooldown(spellInfo->Id, true);
-            else
-                caster->RemoveSpellCooldown(spellInfo->Id, false);
+            caster->GetSpellHistory()->ResetCooldown(spellInfo->Id, true);
             ++cleared;
         }
 
